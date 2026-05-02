@@ -1,0 +1,479 @@
+{
+  "name": "Schemesense AI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "scheme-recommend",
+        "responseMode": "responseNode",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, GET, OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1584,
+        -240
+      ],
+      "id": "a7491102-f276-4d03-b885-137a85d28a74",
+      "name": "Webhook",
+      "webhookId": "714c8228-183d-4476-a70e-cb023628b43d",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1JBBkO70Zw2t3Gobr6kUdrJGPKpzLl9mc-LyURKOE8d8",
+          "mode": "list",
+          "cachedResultName": "SchemeSense_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JBBkO70Zw2t3Gobr6kUdrJGPKpzLl9mc-LyURKOE8d8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1450526916,
+          "mode": "list",
+          "cachedResultName": "schemes_data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JBBkO70Zw2t3Gobr6kUdrJGPKpzLl9mc-LyURKOE8d8/edit#gid=1450526916"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1104,
+        -240
+      ],
+      "id": "568ee8b9-6247-4dec-ab64-e4fb65f5b9be",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9B38vgfgUiSXz2K5",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "include": "={[\"Scheme Name\"] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        -240
+      ],
+      "id": "44a4039d-5a9b-4002-91aa-a756f1dddbd0",
+      "name": "Aggregate",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"inputs\": \"OpenAI failed, so you are fallback AI.\\n\\nEvaluate schemes:\\nUser State={{$node['user input'].json['state']}}\\nOccupation={{$node['user input'].json['occupation']}}\\nIncome={{$node['user input'].json['income']}}\\nSchemes={{$json['data']}}\\n\\nReturn ONLY JSON array with scheme_name and why_you_qualify.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        -640,
+        224
+      ],
+      "id": "baaddfc8-1694-4728-b9c2-f535f1638410",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-chat-latest",
+          "mode": "list",
+          "cachedResultName": "GPT-5-CHAT-LATEST"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are an eligibility engine for Indian government schemes.\n\nUser:\nState: {{$node[\"user input\"].json[\"state\"]}}\nOccupation: {{$node[\"user input\"].json[\"occupation\"]}}\nIncome: {{$node[\"user input\"].json[\"income\"]}}\n\nSchemes:\n{{$json[\"data\"]}}\n\nReturn STRICT JSON:\n[\n  {\n    \"scheme_name\": \"\",\n    \"benefit\":\"\",\n    \"why_you_qualify\": \"\"\n  }\n]"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -624,
+        32
+      ],
+      "id": "d9a37e01-b2e7-4387-a12f-b8cc4f06936a",
+      "name": "OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=User:\nState: {{$json.user.state}}\nOccupation: {{$json.user.occupation}}\nIncome: {{$json.user.income}}\n\nSchemes:\n{{ JSON.stringify($json.data) }}\n\nReturn a JSON response with:\n- scheme_name\n- eligibility (true/false)\n- explanation\n- reasons\n- applylink"
+            },
+            {}
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        48
+      ],
+      "id": "af0bd5bd-7e20-4e35-bef1-a52cfadbc960",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = items[0].json.output[0].content[0].text;\n\n// 1. Remove ```json and ```\nconst cleaned = raw\n  .replace(/```json/g, '')\n  .replace(/```/g, '')\n  .trim();\n\n// 2. Parse JSON string\nlet data;\ntry {\n  data = JSON.parse(cleaned);\n} catch (e) {\n  return [{\n    json: {\n      error: \"JSON parse failed\",\n      raw: cleaned\n    }\n  }];\n}\n\nconst seen = new Set();\nconst result = [];\n\nfor (const s of data) {\n  const name = s.scheme_name;\n  const benefit = s.benefit;\n\n  if (name && !seen.has(name)) {\n    seen.add(name);\n    seen.add(benefit)\n\n    result.push({\n      json: {\n        scheme_name: name,\n        benefit:benefit,\n        why_you_qualify: s.why_you_qualify || \"\"\n      }\n    });\n  }\n}\n\n// return top 5 unique\nreturn result.slice(0, 5);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        48
+      ],
+      "id": "4f8beb32-f2a5-4e42-b5d0-d7afa6126d32",
+      "name": "prefilter",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.output?.[0]?.content?.[0]?.text || \"\";\n\nlet parsed;\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  return [{ json: { error: \"Parsing failed\", raw } }];\n}\n\n// 🔥 IMPORTANT: HANDLE ALL CASES\nlet schemes = [];\n\nif (Array.isArray(parsed)) {\n  schemes = parsed;\n\n} else if (parsed.schemes && Array.isArray(parsed.schemes)) {\n  schemes = parsed.schemes;\n\n} else if (parsed.top_schemes && Array.isArray(parsed.top_schemes)) {\n  schemes = parsed.top_schemes;\n\n} else if (parsed.parsed && Array.isArray(parsed.parsed)) {\n  // 🔥 THIS MATCHES YOUR CURRENT OUTPUT\n  schemes = parsed.parsed;\n\n} else {\n  // 🔥 LAST FALLBACK (YOUR CASE)\n  schemes = Object.values(parsed).find(v => Array.isArray(v)) || [];\n}\n\n// 🧪 DEBUG (optional)\nif (!schemes.length) {\n  return [{ json: { debug: \"No schemes extracted\", parsed } }];\n}\n\n// ✅ CLEAN + TOP 3\nconst top3 = schemes\n  .filter(s => s.scheme_name)\n  .sort((a, b) => Number(b.eligibility) - Number(a.eligibility))\n  .slice(0, 3)\n  .map(s => ({\n    scheme_name: s.scheme_name,\n    explanation: s.explanation,\n    reasons: s.reasons,\n    eligibility: s.eligibility,\n    apply_link: s.applylink\n  }));\n\nreturn [\n  {\n    json: {\n      top_schemes: top3\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        48
+      ],
+      "id": "b85f937c-f0bc-4500-8521-996a230b5f96",
+      "name": "convert response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cbc865dc-d221-4cb9-a05b-f02f87d4b5b1",
+              "name": "state",
+              "value": "={{ $json.body.state }}",
+              "type": "string"
+            },
+            {
+              "id": "362830e7-f4c7-49ae-860d-a31abb45476f",
+              "name": "occupation",
+              "value": "={{ $json.body.occupation }}",
+              "type": "string"
+            },
+            {
+              "id": "6f1a119b-7441-46e9-86d8-fe6820740135",
+              "name": "income",
+              "value": "={{ $json.body.income }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1344,
+        -240
+      ],
+      "id": "487ac772-c35d-40ed-a661-a4d2c7b4874f",
+      "name": "user input"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, GET, OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        928,
+        48
+      ],
+      "id": "20dc402b-741d-4cae-b888-7caabfe4ef6b",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const user = $items(\"user input\")[0].json;\n\n// get all schemes from Aggregate node\nconst schemes = $items(\"Aggregate\").map(i => i.json);\n\n// return structured output with data wrapper\nreturn [\n  {\n    json: {\n      user,\n      data: schemes\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        48
+      ],
+      "id": "ffab9084-cdec-411f-8c43-e534edf5172c",
+      "name": "get schemes"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      top_schemes: $json.top_schemes\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        48
+      ],
+      "id": "a369878e-e93d-4e09-952f-c84bb3a9c66d",
+      "name": "top schemes"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  top_schemes: $json.top_schemes\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        48
+      ],
+      "id": "435ed911-cad4-4093-b493-c90065920ff1",
+      "name": "webhook node response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const user = $input.first().json;\n\nconst user_state = (user.state || \"\").trim().toLowerCase();\nconst user_occupation = (user.occupation || \"\").trim().toLowerCase();\n\nconst filtered = [];\n\nfor (const item of items) {\n  const s = item.json;\n\n  const scheme_state = (s.state || \"\").trim().toLowerCase();\n  const scheme_occupation = (s.occupation || \"\").trim().toLowerCase();\n\n  const state_match = (scheme_state === user_state) || (scheme_state === \"all\");\n  const occupation_match = (scheme_occupation === user_occupation) || (scheme_occupation === \"all\");\n\n  if (state_match && occupation_match) {\n    filtered.push(item);\n  }\n}\n\nreturn filtered;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        -240
+      ],
+      "id": "2e75efbf-5da9-4a58-ab07-ea952d5144a0",
+      "name": "normalize data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "user input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "normalize data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "OpenAI",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "main": [
+        [
+          {
+            "node": "prefilter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "convert response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prefilter": {
+      "main": [
+        [
+          {
+            "node": "get schemes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "convert response": {
+      "main": [
+        [
+          {
+            "node": "top schemes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "user input": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "webhook node response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get schemes": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "top schemes": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "normalize data": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "4ea91c8e-5311-44f0-a438-7a1f4d01a6bc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f5682d5169f3dd55153d179c2ae1daa1dd997096d67a5e11e567619c51f06b6b"
+  },
+  "id": "tQDnpUWiVvPSLlAc",
+  "tags": []
+}
